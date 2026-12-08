@@ -1,0 +1,123 @@
+name: Obfuscation Validation
+
+# Obfuscates a small real-world corpus with every pass enabled and asserts the output
+# still compiles. Obfuscation is randomized, so each target is run several times
+# (fuzzing) with a logged --seed; a failing run can be reproduced locally with that exact
+# --seed (RoX is deterministic per-seed), and the obfuscated output is uploaded as an
+# artifact. Unit tests run separately in tests.yml.
+
+# Automatic corpus validation is temporarily disabled to conserve GitHub
+# Actions minutes. It remains available as an explicitly requested manual run.
+on:
+  workflow_dispatch:
+    inputs:
+      runs:
+        description: "Obfuscation runs per corpus target (every probability is 100%, so 1 gives full coverage)"
+        default: "1"
+
+env:
+  DOTNET_NOLOGO: "true"
+  DOTNET_CLI_TELEMETRY_OPTOUT: "true"
+
+jobs:
+  build-rox:
+    name: Build RoX
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+        with:
+          path: rox
+      - name: Set up .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "10.0.x"
+      - name: Publish RoX
+        run: dotnet publish rox/src/RoX/RoX.csproj -c Release -o rox-release --nologo
+      - name: Upload RoX
+        uses: actions/upload-artifact@v4
+        with:
+          name: rox-release
+          path: rox-release
+          retention-days: 1
+
+  corpus:
+    name: Validate ${{ matrix.name }}
+    needs: build-rox
+    runs-on: windows-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # Offensive-security tools: heavy P/Invoke, interop structs, marshalling.
+          # .NET Framework — built with VS MSBuild, retargeted to v4.8 (the runner has
+          # the 4.x packs but not net35). Refs pinned for reproducibility.
+          - { name: Seatbelt, repo: GhostPack/Seatbelt, ref: 392171df84472591d4eae7ebd5b1cdc96ba91377, framework: true,  build: Seatbelt/Seatbelt.csproj }
+          - { name: Rubeus,   repo: GhostPack/Rubeus,   ref: 74215f68ea70bd6a66c008da91bf5fe21d20b154, framework: true,  build: Rubeus/Rubeus.csproj }
+    steps:
+      - name: Set up .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "10.0.x"
+      - name: Download RoX
+        uses: actions/download-artifact@v4
+        with:
+          name: rox-release
+          path: rox-release
+      - name: Add MSBuild to PATH (framework targets)
+        if: matrix.framework
+        uses: microsoft/setup-msbuild@v2
+      - name: Fetch ${{ matrix.name }} @ pinned commit
+        run: |
+          git init target
+          git -C target remote add origin https://github.com/${{ matrix.repo }}.git
+          git -C target fetch --depth 1 origin ${{ matrix.ref }}
+          git -C target checkout FETCH_HEAD
+      - name: Obfuscate & build
+        shell: pwsh
+        env:
+          RUNS: ${{ github.event.inputs.runs || '1' }}
+          FRAMEWORK: ${{ matrix.framework }}
+          BUILDPROJ: ${{ matrix.build }}
+          TARGET: ${{ matrix.name }}
+          TFM: ${{ matrix.tfm }}
+        run: |
+          $ErrorActionPreference = "Stop"
+          $flags = @(
+            "--enable","fix-unbraced,asm-info,vm,pinvoke,delegate-proxy,string-encrypt,const-encode,opaque-pred,control-flow,ns-flatten,rename",
+            "--delegate-proxy-probability","100","--opaque-pred-probability","100",
+            "--const-encode-probability","100","--const-encode-state-probability","100",
+            "--string-encrypt-state-probability","100","--string-encrypt-sink-probability","100",
+            "--string-encrypt-compare-probability","100","--vm-probability","100","--suppress-warnings"
+          )
+          for ($i = 1; $i -le [int]$env:RUNS; $i++) {
+            $seed = Get-Random -Minimum 1 -Maximum 2147483646
+            Write-Host "::group::$env:TARGET run $i (seed=$seed)"
+            if (Test-Path obf) { Remove-Item obf -Recurse -Force }
+
+            dotnet rox-release/RoX.dll "target" "obf" @flags --seed $seed
+            if ($LASTEXITCODE -ne 0) { throw "RoX obfuscation failed (--seed $seed)" }
+
+            $proj = Join-Path "obf" $env:BUILDPROJ
+            if ($env:FRAMEWORK -eq "true") {
+              msbuild $proj /p:Configuration=Release /p:TargetFrameworkVersion=v4.8 /p:TreatWarningsAsErrors=false /t:Rebuild /nologo /verbosity:minimal /clp:ErrorsOnly
+            } else {
+              $dargs = @($proj, "-c", "Release", "-p:TreatWarningsAsErrors=false", "--nologo", "-v", "quiet")
+              if ($env:TFM) { $dargs += @("-f", $env:TFM) }
+              dotnet build @dargs
+            }
+            if ($LASTEXITCODE -ne 0) {
+              Write-Host "::error::Obfuscated $env:TARGET failed to compile. Reproduce locally with: --seed $seed"
+              throw "Obfuscated build failed (--seed $seed)"
+            }
+            Write-Host "::endgroup::"
+          }
+      - name: Upload failing obfuscated output
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: obf-${{ matrix.name }}
+          path: obf
+          retention-days: 7

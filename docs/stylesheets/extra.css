@@ -1,0 +1,11 @@
+/* The default-state tag under the title of a pass page. "Off" keeps the
+   theme's neutral tag; "on" is tinted green. */
+.md-typeset .md-tag.tag-on {
+  color: #1a7f37;
+  background: #1a7f3724;
+}
+
+[data-md-color-scheme="slate"] .md-typeset .md-tag.tag-on {
+  color: #56d364;
+  background: #56d36426;
+}

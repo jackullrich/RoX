@@ -1,0 +1,66 @@
+# Documentation site, built with Zensical (https://zensical.org).
+# Preview: zensical serve      Build: zensical build
+
+[project]
+site_name = "RoX Documentation"
+site_description = "RoX is a source-to-source obfuscator for C# and .NET."
+site_url = "https://jackullrich.github.io/RoX/"
+repo_url = "https://github.com/jackullrich/RoX"
+repo_name = "jackullrich/RoX"
+docs_dir = "docs"
+site_dir = "site"
+extra_css = ["stylesheets/extra.css"]
+nav = [
+  { "RoX" = "index.md" },
+  { "Quickstart" = "quickstart.md" },
+  { "Usage" = [
+    { "Usage Guide" = "usage_guide.md" },
+    { "Passes" = [
+      "passes/index.md",
+      { "Fix Unbraced" = "passes/fix-unbraced.md" },
+      { "Assembly Info" = "passes/asm-info.md" },
+      { "Virtualization" = "passes/vm.md" },
+      { "P/Invoke" = "passes/pinvoke.md" },
+      { "Method Multiplexing" = "passes/method-mux.md" },
+      { "Delegate Proxy" = "passes/delegate-proxy.md" },
+      { "Coordinated State" = "passes/coordinated-state.md" },
+      { "Runtime Arithmetic" = "passes/runtime-arithmetic.md" },
+      { "Encoded Locals" = "passes/encoded-locals.md" },
+      { "String Encryption" = "passes/string-encrypt.md" },
+      { "Constant Encoding" = "passes/const-encode.md" },
+      { "Opaque Predicates" = "passes/opaque-pred.md" },
+      { "Control Flow Flattening" = "passes/control-flow.md" },
+      { "Namespace Flattening" = "passes/ns-flatten.md" },
+      { "Renaming" = "passes/rename.md" },
+    ] },
+    { "CLI" = "cli.md" },
+    { "Diagnostic Codes" = "diagnostics.md" },
+    { "Troubleshooting" = "troubleshooting.md" },
+  ] },
+  { "Developer" = [
+    { "Project Overview" = "overview.md" },
+    { "Writing Custom Passes" = "custom_passes.md" },
+    { "Testing and Validation" = "testing.md" },
+  ] },
+]
+
+[project.theme]
+language = "en"
+features = [
+  "content.code.copy",
+  "navigation.indexes",
+  "navigation.sections",
+]
+
+# Follow the reader's light or dark setting.
+[[project.theme.palette]]
+media = "(prefers-color-scheme: light)"
+scheme = "default"
+toggle.icon = "lucide/sun"
+toggle.name = "Switch to dark mode"
+
+[[project.theme.palette]]
+media = "(prefers-color-scheme: dark)"
+scheme = "slate"
+toggle.icon = "lucide/moon"
+toggle.name = "Switch to light mode"

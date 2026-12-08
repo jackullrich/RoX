@@ -1,0 +1,32 @@
+name: Tests
+
+# Automatic CI is disabled to conserve GitHub Actions minutes. Run this
+# workflow manually when validation is needed.
+on:
+  workflow_dispatch:
+
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Restore
+        run: dotnet restore RoX.sln
+
+      - name: Build
+        run: dotnet build RoX.sln --configuration Release --no-restore
+
+      - name: Test
+        run: dotnet test RoX.sln --configuration Release --no-build
