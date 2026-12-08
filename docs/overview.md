@@ -9,7 +9,6 @@ RoX is a source-to-source obfuscation engine for C#. It loads solutions through 
 - **./docs/** - Documentation that's published to the GitHub page
 - **./samples/** - The example program used in the docs, test fixtures and sample custom passes
 - **./scripts/** - Validation against real open-source projects
-- **./tools/RoX.VMLab/** - Coverage and benchmark harness for the VM
 
 The main entry points in `src/RoX`:
 

@@ -31,9 +31,8 @@ src/RoX/                 engine and CLI; one folder per subsystem, RoX.* namespa
   VMObfuscation/IR/      typed VM model, verifier, lowerer, bytecode emitter
 tests/RoX.Tests/         xUnit
 docs/                    documentation pages (Markdown, built with Zensical)
-samples/                 examples, fixtures/Demo, passes, vm
+samples/                 examples, fixtures/Demo, passes
 scripts/                 validation against real projects
-tools/RoX.VMLab/         VM coverage and benchmark harness
 ```
 
 Tests find the repository root by walking up to `RoX.sln` and read `samples/`;

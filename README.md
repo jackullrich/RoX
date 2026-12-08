@@ -72,7 +72,6 @@ tests/RoX.Tests/  xUnit tests
 docs/             the documentation pages (Markdown, built with Zensical)
 samples/          example inputs, test fixtures and sample custom passes
 scripts/          validation against real projects
-tools/RoX.VMLab/  VM coverage and benchmark harness
 ```
 
 ## Development
